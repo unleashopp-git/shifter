@@ -5,6 +5,8 @@ import { Loading } from "@/components/ui";
 import { canManage, requireStaff } from "@/lib/auth";
 import { formatDate, formatDateTime, hhmm } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getLastFridays } from "@/lib/scheduling/data";
+import { addDays, dayMonth, israelToday } from "@/lib/scheduling/time";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, RepDefault } from "@/lib/types";
 import { he } from "@/messages/he";
@@ -33,7 +35,10 @@ async function Content({ params }: { params: PageProps<"/users/[id]">["params"] 
   if (!target) notFound();
   if (!canManage(me, target)) redirect("/users");
 
-  const { data: authUser } = await createAdminClient().auth.admin.getUserById(id);
+  const [{ data: authUser }, lastFridays] = await Promise.all([
+    createAdminClient().auth.admin.getUserById(id),
+    getLastFridays(supabase, addDays(israelToday(), 1)),
+  ]);
   const lastSignIn = authUser?.user?.last_sign_in_at;
 
   const rows = (defaults ?? []) as RepDefault[];
@@ -52,8 +57,7 @@ async function Content({ params }: { params: PageProps<"/users/[id]">["params"] 
         isSelf={me.id === target.id}
         lastSignIn={lastSignIn ? formatDateTime(lastSignIn) : he.userEdit.never}
         created={formatDate(target.created_at)}
-        // Friday history arrives with assignments (stage 4).
-        lastFriday="—"
+        lastFriday={lastFridays[id] ? dayMonth(lastFridays[id]) : "—"}
       />
     </>
   );
