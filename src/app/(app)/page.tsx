@@ -1,9 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { RepHeader } from "@/components/rep-header";
+import { SubmissionForm } from "@/components/schedule/submission-form";
 import { Loading } from "@/components/ui";
 import { getCurrentProfile, isStaff } from "@/lib/auth";
-import { firstName } from "@/lib/format";
+import { repHeaderData } from "@/lib/scheduling/rep";
+import { submissionProps } from "@/lib/scheduling/submission";
+import { dayMonth } from "@/lib/scheduling/time";
+import { loadWeek } from "@/lib/scheduling/week";
+import { createClient } from "@/lib/supabase/server";
+import type { Profile, Week } from "@/lib/types";
 import { he } from "@/messages/he";
 
 export default function HomePage() {
@@ -15,28 +21,51 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const profile = await getCurrentProfile();
-  if (isStaff(profile)) redirect("/users");
+  const me = await getCurrentProfile();
+  if (isStaff(me)) redirect("/board");
 
-  // Rep home. The weekly submission screen replaces this in stage 3.
+  const supabase = await createClient();
+  const [header, { data: week }] = await Promise.all([
+    repHeaderData(supabase, me),
+    supabase.from("weeks").select("*").eq("status", "open").order("start_date").limit(1).maybeSingle<Week>(),
+  ]);
+  const t = he.submit;
+
   return (
-    <main className="w-full max-w-[480px] mx-auto p-5 flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="m-0 text-[22px] font-extrabold">{he.home.hello(firstName(profile.full_name))}</h1>
-        <Link
-          href="/profile"
-          aria-label={he.nav.myProfile}
-          className="w-10 h-10 rounded-full bg-brand-soft font-bold flex items-center justify-center no-underline"
-        >
-          {firstName(profile.full_name).charAt(0) || "?"}
-        </Link>
+    <div className="w-full max-w-[480px] mx-auto min-h-full flex flex-col">
+      <RepHeader profile={me} active="submit" {...header} />
+      <main className="p-5 flex flex-col gap-3">
+        {week ? (
+          <Submission me={me} week={week} />
+        ) : (
+          <section className="bg-white border border-line rounded-[14px] p-4 flex flex-col gap-1.5">
+            <span className="font-bold">{t.noneOpen}</span>
+            <span className="text-sm text-muted">{t.noneOpenHint}</span>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+async function Submission({ me, week }: { me: Profile; week: Week }) {
+  const supabase = await createClient();
+  const b = await loadWeek(supabase, week.start_date);
+  const t = he.submit;
+  const props = submissionProps(b, me);
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h1 className="m-0 text-2xl font-extrabold">{t.title}</h1>
+        <span className="text-sm text-muted">
+          {he.daysShort[0]} {dayMonth(b.dates[0])} – {he.daysShort[5]} {dayMonth(b.dates[5])}
+        </span>
       </div>
-      <section className="bg-white border border-line rounded-[14px] p-4 flex flex-col gap-3">
-        <span className="text-sm text-muted">{he.home.comingSoon}</span>
-        <Link href="/profile" className="text-sm font-semibold">
-          {he.home.toProfile}
-        </Link>
-      </section>
-    </main>
+      <div className="flex items-center gap-2 bg-warn-bg text-warn rounded-[10px] px-3 py-2.5 text-[13px] font-medium">
+        {t.closesManual}
+      </div>
+      <span className="text-[13px] text-muted leading-normal">{t.intro}</span>
+      <SubmissionForm {...props} key={`${props.submittedAt}`} />
+    </>
   );
 }
