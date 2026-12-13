@@ -4,30 +4,30 @@ import type { Profile } from "@/lib/types";
 import { he } from "@/messages/he";
 
 const navLink = "px-3.5 py-2 rounded-lg text-sm no-underline";
+const on = `${navLink} bg-brand-soft !text-brand-dark font-bold`;
+const off = `${navLink} !text-muted hover:bg-page`;
 
-/** Desktop header for managers/admins. Only "users" exists in stage 1. */
-export function StaffHeader({ profile, active }: { profile: Profile; active: "users" }) {
-  const soon = [he.nav.weekly, he.nav.coverage];
+export type StaffSection = "board" | "coverage" | "users" | "settings";
+
+/** Desktop header for managers/admins. */
+export function StaffHeader({ profile, active, actions }: { profile: Profile; active: StaffSection; actions?: React.ReactNode }) {
+  const items: { key: StaffSection; href: string; label: string }[] = [
+    { key: "board", href: "/board", label: he.nav.weekly },
+    { key: "coverage", href: "/board#coverage", label: he.nav.coverage },
+    { key: "users", href: "/users", label: he.nav.users },
+    { key: "settings", href: "/settings", label: he.nav.settings },
+  ];
   return (
     <header className="bg-white border-b border-line px-7 py-3.5 flex items-center gap-5 flex-wrap">
       <span className="font-extrabold text-lg">{he.app.headerTitle}</span>
       <nav className="flex gap-1 grow flex-wrap">
-        {soon.map((label) => (
-          <span key={label} aria-disabled="true" title={he.nav.soon} className={`${navLink} text-faint cursor-default`}>
-            {label}
-          </span>
+        {items.map((i) => (
+          <Link key={i.key} href={i.href} aria-current={active === i.key ? "page" : undefined} className={active === i.key ? on : off}>
+            {i.label}
+          </Link>
         ))}
-        <Link
-          href="/users"
-          aria-current={active === "users" ? "page" : undefined}
-          className={`${navLink} bg-brand-soft !text-brand-dark font-bold`}
-        >
-          {he.nav.users}
-        </Link>
-        <span aria-disabled="true" title={he.nav.soon} className={`${navLink} text-faint cursor-default`}>
-          {he.nav.settings}
-        </span>
       </nav>
+      {actions}
       <Link
         href="/profile"
         aria-label={he.nav.myProfile}

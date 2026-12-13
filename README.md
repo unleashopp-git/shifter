@@ -1,4 +1,4 @@
-# Shift Manager – stage 1 (auth, users, roles)
+# Shift Manager – stages 1–5 (auth, settings, submissions, draft, coverage)
 
 Next.js 16 (App Router, TypeScript, Tailwind 4) + Supabase (Postgres, Auth, RLS).
 Hebrew, RTL, font Heebo. Copy lives in `src/messages/he.ts`.
@@ -13,7 +13,7 @@ Hebrew, RTL, font Heebo. Copy lives in `src/messages/he.ts`.
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key (`sb_publishable_…`; the legacy `anon` key also works) |
    | `SUPABASE_SECRET_KEY` | Project Settings → API Keys → Secret key (`sb_secret_…`; the legacy `service_role` key also works). Server only. |
    | `NEXT_PUBLIC_SITE_URL` | Your site: `http://localhost:3000` locally, the Vercel URL in production |
-3. Database: SQL Editor → New query → paste `supabase/migrations/0001_auth_users_roles.sql` → Run.
+3. Database: SQL Editor → New query → paste each file in `supabase/migrations/` in order (0001 → 0004) → Run.
 4. Auth settings (Authentication in the dashboard):
    - **Sign In / Providers → Email**: keep Email enabled. Turn **off** "Allow new users to sign up" (invite-only).
      "Email OTP Expiration" is the link lifetime; Supabase allows at most 86400 s (24 h), so invite links last 24 h, not 7 days. Managers can resend from the edit-user screen.
@@ -49,7 +49,18 @@ Hebrew, RTL, font Heebo. Copy lives in `src/messages/he.ts`.
 - Users are never deleted. "Disable" sets `status = disabled` and bans the Auth user; "enable" lifts the ban.
 - The secret key is used only in server actions, after the caller's role is checked, for Auth admin calls (invite, email change, ban) and to mark an invite as active.
 
-## Notes for later stages
+## Scheduling (stages 2–5)
 
-- "Last Friday worked" on the edit screen shows "—" until assignments exist (stage 4).
-- The header links for weekly schedule, coverage and settings are placeholders until their stages.
+| Route | Who | |
+|---|---|---|
+| `/settings` | staff (admin edits) | center hours, opener and Friday rules, auto-approve, cycle times |
+| `/` | rep | weekly submission (work / constraint / off per day, Friday request) |
+| `/schedule` | rep | published week: mine or whole team; change request per day |
+| `/inbox` | rep | manager requests (e.g. open at 07:00): accept / decline |
+| `/board?week=YYYY-MM-DD` | staff | open week → submissions overview → lock + draft → edit, opener requests, Friday, approvals → publish |
+| `/board/submit/[userId]` | staff | fill in a submission for a rep |
+| `/board/export?week=` | staff | weekly numbers table as .xlsx |
+
+- The draft generator is a pure function in `src/lib/scheduling/draft.ts`; coverage slots in `coverage.ts`. Tests: `npm test`.
+- Until stage 6 (cron + emails), the manager opens, locks and publishes weeks by hand from the board.
+- `load_forecast` exists for the chat-volume overlay (stage 7); no UI yet.
