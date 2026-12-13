@@ -21,9 +21,10 @@ import {
   sendOpenerRequest,
   setCell,
   setFriday,
+  setRequestDay,
   setWeekStatus,
 } from "./actions";
-import { ActionButton, BoardGrid, CoverageChart, FridayList, type Cell, type GridRow } from "./client";
+import { ActionButton, BoardGrid, CoverageChart, FridayList, SubmissionsGrid, type Cell, type GridRow, type SubCell, type SubRow } from "./client";
 
 export const metadata = { title: "סידור שבועי" };
 
@@ -118,12 +119,13 @@ async function Content({ searchParams }: PageProps<"/board">) {
       <main className="max-w-[1440px] w-full box-border mx-auto px-7 py-6 flex flex-col gap-4">
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-1">
-            <Link href={`/board?week=${addDays(weekStart, 7)}`} aria-label={t.nextWeek} className={`${btnSmall} flex items-center no-underline`}>
-              ›
+            {/* RTL: the right-hand arrow goes back a week, the left-hand one forward. */}
+            <Link href={`/board?week=${addDays(weekStart, -7)}`} aria-label={t.prevWeek} className={`${btnSmall} flex items-center no-underline`}>
+              <span dir="ltr">&gt;</span>
             </Link>
             <h1 className="m-0 text-2xl font-extrabold px-2">{t.title(range)}</h1>
-            <Link href={`/board?week=${addDays(weekStart, -7)}`} aria-label={t.prevWeek} className={`${btnSmall} flex items-center no-underline`}>
-              ‹
+            <Link href={`/board?week=${addDays(weekStart, 7)}`} aria-label={t.nextWeek} className={`${btnSmall} flex items-center no-underline`}>
+              <span dir="ltr">&lt;</span>
             </Link>
           </div>
           <ol className="list-none m-0 p-0 flex items-center gap-1.5 grow flex-wrap text-[13px]">
@@ -157,58 +159,58 @@ async function Content({ searchParams }: PageProps<"/board">) {
 // ---------------------------------------------------------------------------
 function Submissions({ b }: { b: WeekBundle }) {
   const t = he.board;
+  const s = b.settings;
+  const prevFriday = addDays(b.dates[5], -7);
+  const rows: SubRow[] = sortProfiles(b.profiles).map((p) => {
+    const sub = b.submissions.find((x) => x.user_id === p.id);
+    return {
+      userId: p.id,
+      name: p.full_name,
+      submitted: Boolean(sub),
+      note: sub?.note ?? null,
+      cells: b.dates.map<SubCell>((date, i) => {
+        const r = sub ? b.requests.find((x) => x.user_id === p.id && x.date === date) : undefined;
+        const dayLabel = `${he.daysShort[i]} ${dayMonth(date)}`;
+        if (i === 5) {
+          const opener = p.friday_mode === "fixed_opener";
+          const want = r ? r.kind === "friday_request" : opener;
+          const workedLast = b.lastFridays[p.id] === prevFriday;
+          return {
+            date,
+            dayLabel,
+            friday: true,
+            kind: want ? "friday_request" : "friday_no",
+            text: want ? (opener ? `${s.friday_open}–${s.friday_end}` : t.friRequest) : t.friNo,
+            cls: want ? (opener ? "text-ok font-semibold" : "text-ink font-semibold") : "text-muted",
+            start: s.friday_start,
+            end: s.friday_end,
+            flag: workedLast && !opener ? t.workedLastFriday : "",
+          };
+        }
+        const f = fixedHours(b, p.id, i);
+        if (r?.kind === "off") return { date, dayLabel, friday: false, kind: "off", text: t.off, cls: "text-[#1F5FA8] font-semibold", start: f.start, end: f.end, flag: "" };
+        if (r?.kind === "constraint")
+          return {
+            date,
+            dayLabel,
+            friday: false,
+            kind: "constraint",
+            text: `${r.start_time}–${r.end_time}`,
+            cls: "text-[#A1268F] font-bold",
+            start: r.start_time ?? f.start,
+            end: r.end_time ?? f.end,
+            flag: "",
+          };
+        return { date, dayLabel, friday: false, kind: "work", text: `${f.start}–${f.end}`, cls: "text-muted", start: f.start, end: f.end, flag: "" };
+      }),
+    };
+  });
   return (
-    <section className={`${card} overflow-x-auto`}>
-      <div className="min-w-[900px]">
-        <div className="grid grid-cols-[170px_100px_repeat(6,minmax(0,1fr))_120px] bg-[#FAFBFC] border-b border-line text-[13px] font-bold">
-          <span className="px-3.5 py-2.5">{t.rep}</span>
-          <span className="p-2.5" />
-          {b.dates.map((d, i) => (
-            <span key={d} className="p-2.5 border-r border-line">
-              {he.daysShort[i]} <span className="font-normal text-muted">{dayMonth(d)}</span>
-            </span>
-          ))}
-          <span />
-        </div>
-        {sortProfiles(b.profiles).map((p) => {
-          const sub = b.submissions.find((s) => s.user_id === p.id);
-          return (
-            <div key={p.id} className="grid grid-cols-[170px_100px_repeat(6,minmax(0,1fr))_120px] border-b border-[#EEF0F3] items-center text-[13px]">
-              <span className="px-3.5 py-2 font-semibold text-sm">{p.full_name}</span>
-              <span className={`px-2.5 font-semibold ${sub ? "text-ok-strong" : "text-warn"}`}>{sub ? `✓ ${t.submitted}` : t.notSubmitted}</span>
-              {b.dates.map((date, i) => {
-                const r = sub ? b.requests.find((x) => x.user_id === p.id && x.date === date) : undefined;
-                let text: string = "";
-                let cls = "text-muted";
-                if (i === 5) {
-                  const want = r ? r.kind === "friday_request" : p.friday_mode === "fixed_opener";
-                  text = want ? t.friRequest : t.friNo;
-                  cls = want ? "text-ink font-semibold" : "text-muted";
-                } else if (r?.kind === "off") {
-                  text = t.off;
-                  cls = "text-[#1F5FA8] font-semibold";
-                } else if (r?.kind === "constraint") {
-                  text = `${r.start_time}–${r.end_time}`;
-                  cls = "text-[#A1268F] font-bold";
-                } else {
-                  const f = fixedHours(b, p.id, i);
-                  text = `${f.start}–${f.end}`;
-                }
-                return (
-                  <span key={date} dir={i === 5 || r?.kind === "off" ? undefined : "ltr"} className={`p-2.5 border-r border-[#EEF0F3] text-center ${cls}`}>
-                    {text}
-                  </span>
-                );
-              })}
-              <Link href={`/board/submit/${p.id}?week=${b.weekStart}`} className="px-2.5 text-[13px] font-semibold">
-                {sub ? t.editFor : t.fillFor}
-              </Link>
-              {sub?.note ? <span className="col-span-full px-3.5 pb-2 text-xs text-muted">“{sub.note}”</span> : null}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <SubmissionsGrid
+      heads={b.dates.map((d, i) => ({ name: he.daysShort[i], date: dayMonth(d) }))}
+      rows={rows}
+      setDay={setRequestDay.bind(null, b.week!.id)}
+    />
   );
 }
 

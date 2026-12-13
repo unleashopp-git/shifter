@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { getOpeningsInMonth } from "@/lib/scheduling/data";
 import { generateDraft } from "@/lib/scheduling/draft";
-import { dow } from "@/lib/scheduling/time";
+import { addDays, dow } from "@/lib/scheduling/time";
 import type { DayRequest } from "@/lib/scheduling/types";
 import { fixedHours, loadWeek, validTimes } from "@/lib/scheduling/week";
 import { toSchedReps } from "@/lib/scheduling/data";
@@ -228,5 +228,56 @@ export async function decideChange(changeId: string, approve: boolean): Promise<
     .from("change_requests")
     .update({ status: approve ? "approved" : "rejected", resolved_at: new Date().toISOString(), resolved_by: me.id })
     .eq("id", changeId);
+  return error ? fail() : done();
+}
+
+/**
+ * Staff edit one day of a rep's submission straight from the overview.
+ * A rep who has not submitted gets a submission prefilled with fixed hours first.
+ */
+async function ensureSubmission(supabase: Awaited<ReturnType<typeof createClient>>, weekId: string, start: string, userId: string, staffId: string) {
+  const { data: sub } = await supabase.from("submissions").select("user_id").match({ week_id: weekId, user_id: userId }).maybeSingle();
+  if (sub) return true;
+  const { data: prof } = await supabase.from("profiles").select("friday_mode").eq("id", userId).single();
+  const rows = [0, 1, 2, 3, 4].map((i) => ({ week_id: weekId, user_id: userId, date: addDays(start, i), kind: "work", status: "pending" }));
+  rows.push({
+    week_id: weekId,
+    user_id: userId,
+    date: addDays(start, 5),
+    kind: prof?.friday_mode === "fixed_opener" ? "friday_request" : "friday_no",
+    status: "pending",
+  });
+  const r = await supabase.from("requests").upsert(rows, { onConflict: "week_id,user_id,date", ignoreDuplicates: true });
+  if (r.error) return false;
+  const s = await supabase.from("submissions").insert({ week_id: weekId, user_id: userId, submitted_by: staffId, note: null });
+  return !s.error;
+}
+
+export async function setRequestDay(
+  weekId: string,
+  userId: string,
+  date: string,
+  kind: "work" | "constraint" | "off" | "friday_request" | "friday_no",
+  start?: string,
+  end?: string,
+): Promise<ActionState> {
+  const me = await requireStaff();
+  const supabase = await createClient();
+  const { data: week } = await supabase.from("weeks").select("*").eq("id", weekId).single<Week>();
+  if (!week || week.status !== "open") return { error: he.submit.closed };
+  if (kind === "constraint" && (!start || !end || !validTimes(start, end))) return { error: he.userEdit.badHours };
+  if (!(await ensureSubmission(supabase, weekId, week.start_date, userId, me.id))) return fail();
+  const { error } = await supabase.from("requests").upsert(
+    {
+      week_id: weekId,
+      user_id: userId,
+      date,
+      kind,
+      start_time: kind === "constraint" ? start : null,
+      end_time: kind === "constraint" ? end : null,
+      status: "pending",
+    },
+    { onConflict: "week_id,user_id,date" },
+  );
   return error ? fail() : done();
 }
