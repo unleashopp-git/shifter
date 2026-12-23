@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandName } from "@/components/ui";
 import { getCurrentProfile } from "@/lib/auth";
 import { firstName } from "@/lib/format";
 import { he } from "@/messages/he";
@@ -9,6 +10,7 @@ export const metadata = { title: "הגדרת סיסמה" };
 export default function SetPasswordPage({ searchParams }: PageProps<"/set-password">) {
   return (
     <div className="flex-1 w-full max-w-[440px] mx-auto box-border flex flex-col px-6 pt-12 pb-7 gap-[22px]">
+      <BrandName className="text-[15px]" />
       <Suspense fallback={<div className="h-[520px]" />}>
         <Content searchParams={searchParams} />
       </Suspense>

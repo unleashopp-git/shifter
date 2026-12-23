@@ -2,14 +2,18 @@
 
 @theme inline {
   --font-sans: var(--font-heebo), system-ui, sans-serif;
-  --color-brand: #2346c8;
-  --color-brand-dark: #1a3596;
-  --color-brand-soft: #e8edfc;
-  --color-brand-tint: #f5f7fe;
+  /* Hot Mobile: red to pink. Solid brand is a deeper mid-tone so white text stays readable. */
+  --color-hot-red: #fe0001;
+  --color-hot-pink: #ff48d4;
+  --color-brand: #d9003f;
+  --color-brand-dark: #a80031;
+  --color-brand-soft: #ffe6ee;
+  --color-brand-tint: #fff5f8;
   --color-ink: #161a23;
   --color-muted: #5b6270;
   --color-faint: #9aa1ad;
-  --color-page: #f4f5f7;
+  --color-page: #ffffff;
+  --color-fill: #f5f5f7;
   --color-line: #e3e6eb;
   --color-line-soft: #f0f1f4;
   --color-field: #cdd2da;
@@ -20,6 +24,10 @@
   --color-warn: #8a3e0a;
   --color-danger: #9b2222;
   --color-danger-line: #e9b8b8;
+}
+
+@utility bg-hot {
+  background-image: linear-gradient(120deg, var(--color-hot-red), var(--color-hot-pink));
 }
 
 body {

@@ -2,9 +2,8 @@
 
 export const he = {
   app: {
-    name: "סידור עבודה",
-    team: "צוות צ׳ט שירות",
-    headerTitle: "סידור עבודה · צ׳ט שירות",
+    name: "צוות דיגיטל מהבית",
+    tagline: "סידור עבודה שבועי",
     loading: "טוען…",
   },
   nav: {

@@ -196,7 +196,7 @@ function Submissions({ b }: { b: WeekBundle }) {
             friday: false,
             kind: "constraint",
             text: `${r.start_time}–${r.end_time}`,
-            cls: "text-[#A1268F] font-bold",
+            cls: "text-[#6B2FB3] font-bold",
             start: r.start_time ?? f.start,
             end: r.end_time ?? f.end,
             flag: "",
@@ -350,8 +350,8 @@ async function Draft({ b }: { b: WeekBundle }) {
       link: t.alerts.toFriday,
     });
   }
-  if (approvals.length) alerts.push({ color: "#A1268F", title: t.alerts.approvals(approvals.length), text: t.alerts.approvalsHint, href: "#approvals", link: t.alerts.toList });
-  if (changes.length) alerts.push({ color: "#A1268F", title: t.alerts.changes(changes.length), text: "", href: "#changes", link: t.alerts.toList });
+  if (approvals.length) alerts.push({ color: "#6B2FB3", title: t.alerts.approvals(approvals.length), text: t.alerts.approvalsHint, href: "#approvals", link: t.alerts.toList });
+  if (changes.length) alerts.push({ color: "#6B2FB3", title: t.alerts.changes(changes.length), text: "", href: "#changes", link: t.alerts.toList });
   if (notSubmitted.length) alerts.push({ color: "#9AA1AD", title: t.alerts.notSubmitted(notSubmitted.join(", ")), text: t.alerts.notSubmittedHint });
 
   const cellAction = setCell.bind(null, week.id);
@@ -406,7 +406,7 @@ async function Draft({ b }: { b: WeekBundle }) {
                       {row.cells.map((c, i) => (
                         <td
                           key={i}
-                          className={`px-1.5 py-1 text-center ${c === null ? "bg-page" : c.short ? "bg-[#FBE9E9] text-danger font-extrabold" : ""}`}
+                          className={`px-1.5 py-1 text-center ${c === null ? "bg-fill" : c.short ? "bg-[#FBE9E9] text-danger font-extrabold" : ""}`}
                         >
                           {c?.n ?? ""}
                         </td>

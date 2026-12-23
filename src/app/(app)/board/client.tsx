@@ -66,7 +66,7 @@ export type GridRow = { userId: string; name: string; role: string; cells: Cell[
 const looks: Record<CellLook, string> = {
   default: "bg-white text-ink border-line font-medium",
   opener: "bg-ok-bg text-ok border-[#BFE3CC] font-semibold",
-  constraint: "bg-[#FDF3FC] text-[#A1268F] border-[#F1C6EC] font-bold",
+  constraint: "bg-[#F6F0FE] text-[#6B2FB3] border-[#D9C4F5] font-bold",
   pending: "bg-warn-bg text-warn border-[#D9874D] border-dashed font-bold",
   off: "bg-[#EAF3FF] text-[#1F5FA8] border-[#EAF3FF] font-semibold",
   none: "bg-[#FAFBFC] text-faint border-[#FAFBFC] font-normal",
@@ -146,7 +146,7 @@ export function BoardGrid({
         ))}
         <div className="flex gap-4 flex-wrap px-3.5 py-2.5 text-xs text-muted items-center">
           <Legend className="bg-[#EAF3FF]">{t.legendOff}</Legend>
-          <Legend className="bg-[#FDF3FC] border border-[#F1C6EC]">{t.legendConstraint}</Legend>
+          <Legend className="bg-[#F6F0FE] border border-[#D9C4F5]">{t.legendConstraint}</Legend>
           <Legend className="bg-ok-bg">{t.legendOpener}</Legend>
           <Legend className="bg-warn-bg border border-dashed border-[#D9874D]">{t.legendPending}</Legend>
           {editable ? <span className="ms-auto">{t.clickToEdit}</span> : null}
@@ -212,9 +212,9 @@ function Legend({ className, children }: { className: string; children: ReactNod
 }
 
 const barColor = {
-  default: "bg-[#DCE4FB] text-brand-dark",
+  default: "bg-[#E3E6EC] text-ink",
   opener: "bg-[#CFEBDA] text-ok",
-  constraint: "bg-[#F7D6F1] text-[#8E1F7E]",
+  constraint: "bg-[#E2D0F8] text-[#5A2599]",
   pending: "bg-[#FBE0CB] text-warn",
 } as const;
 
@@ -243,8 +243,8 @@ export function CoverageChart({ tabs, days }: { tabs: string[]; days: Slot[][] }
         </div>
       </div>
       <div className="flex gap-[18px] flex-wrap text-xs text-muted items-center">
-        <Legend className="bg-[#DCE4FB] border border-[#9FB2EE]">{t.legendDefault}</Legend>
-        <Legend className="bg-[#F7D6F1] border border-[#DFA2D5]">{t.subConstraint}</Legend>
+        <Legend className="bg-[#E3E6EC] border border-[#B4BAC6]">{t.legendDefault}</Legend>
+        <Legend className="bg-[#E2D0F8] border border-[#BC9BE8]">{t.subConstraint}</Legend>
         <Legend className="bg-[#CFEBDA] border border-[#93CDA9]">{t.subOpener}</Legend>
         <Legend className="bg-[#FBE0CB] border border-[#E5A97C]">{t.subPending}</Legend>
       </div>

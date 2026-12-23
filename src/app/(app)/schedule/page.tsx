@@ -26,7 +26,7 @@ export default function SchedulePage(props: PageProps<"/schedule">) {
 
 const tag = {
   opener: "bg-ok-bg text-ok",
-  constraint: "bg-[#FDF3FC] text-[#A1268F]",
+  constraint: "bg-[#F6F0FE] text-[#6B2FB3]",
   pending: "bg-warn-bg text-warn",
 } as const;
 
@@ -134,7 +134,7 @@ async function WeekView({ week, team, userId }: { week: Week; team: boolean; use
             const hasChange = b.changeRequests.some((c) => c.date === date && c.status === "pending");
             return (
               <article key={date} className="bg-white border border-line rounded-[14px] px-3.5 py-3 flex flex-wrap gap-3 items-center">
-                <div className="w-[52px] shrink-0 flex flex-col items-center bg-page rounded-[10px] py-1.5">
+                <div className="w-[52px] shrink-0 flex flex-col items-center bg-fill rounded-[10px] py-1.5">
                   <span className="text-xs text-muted">{he.daysShort[i]}</span>
                   <span className="text-[17px] font-extrabold">{dayMonth(date).split(".")[0]}</span>
                 </div>

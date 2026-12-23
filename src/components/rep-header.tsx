@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandName } from "@/components/ui";
 import { firstName } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import { he } from "@/messages/he";
@@ -15,6 +16,7 @@ export function RepHeader({ profile, active, hours, inboxCount }: { profile: Pro
   const name = firstName(profile.full_name);
   return (
     <header className="bg-white border-b border-line px-5 pt-[18px] flex flex-col gap-3.5">
+      <BrandName className="text-[15px]" />
       <div className="flex items-center gap-2.5">
         <Link
           href="/profile"

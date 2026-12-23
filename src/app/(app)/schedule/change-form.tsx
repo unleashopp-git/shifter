@@ -25,7 +25,7 @@ export function ChangeButton({ weekId, date, dayLabel, start, end }: { weekId: s
   const seg = (on: boolean) =>
     `flex-1 min-h-9 border-0 rounded-lg text-sm cursor-pointer ${on ? "bg-white font-bold shadow-[0_1px_2px_rgba(0,0,0,0.12)]" : "bg-transparent text-muted"}`;
   return (
-    <form action={action} className="basis-full flex flex-col gap-2 bg-page rounded-[10px] p-2.5">
+    <form action={action} className="basis-full flex flex-col gap-2 bg-fill rounded-[10px] p-2.5">
       <span className="text-sm font-bold">{t.changeTitle(dayLabel)}</span>
       <input type="hidden" name="kind" value={kind} />
       <div className="flex bg-line-soft rounded-[10px] p-[3px] gap-[3px]">
