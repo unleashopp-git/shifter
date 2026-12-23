@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { canManage, getCurrentProfile, requireStaff } from "@/lib/auth";
 import { SITE_URL } from "@/lib/env";
+import { isValidPassword } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState, FridayMode, Profile, Role } from "@/lib/types";
@@ -31,10 +32,23 @@ export async function inviteUser(_prev: ActionState, fd: FormData): Promise<Acti
   if (role !== "rep" && actor.role !== "admin") return { error: he.users.onlyAdminRoles };
 
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName, role },
-    redirectTo: confirmUrl(),
-  });
+  const data = { full_name: fullName, role };
+
+  // With a password the account is active right away and no email is sent.
+  if (fd.get("method") === "password") {
+    const password = String(fd.get("password") ?? "");
+    if (!isValidPassword(password)) return { error: he.users.badPassword };
+    const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: data });
+    if (error) {
+      if (error.code === "email_exists") return { error: he.users.inviteExists };
+      if (error.code === "weak_password") return { error: he.users.badPassword };
+      return { error: he.errors.generic };
+    }
+    revalidatePath("/users");
+    return { ok: true, message: he.users.created(email) };
+  }
+
+  const { error } = await admin.auth.admin.inviteUserByEmail(email, { data, redirectTo: confirmUrl() });
   if (error) {
     if (error.code === "email_exists" || error.status === 422) return { error: he.users.inviteExists };
     return { error: he.errors.generic };
