@@ -8,8 +8,8 @@ import { saveSettings } from "./actions";
 
 const section = "bg-white border border-line rounded-[14px] p-[18px] flex flex-col";
 const box = "flex flex-col gap-2 bg-[#F7F8FA] rounded-[10px] p-3";
-const num = "w-[60px] h-[38px] box-border border border-field rounded-lg text-center text-sm bg-white disabled:bg-page";
-const time = "h-[38px] border border-field rounded-lg px-2 text-sm bg-white disabled:bg-page";
+const num = "w-[60px] h-[38px] box-border border border-field rounded-lg text-center text-sm bg-white disabled:bg-fill";
+const time = "h-[38px] border border-field rounded-lg px-2 text-sm bg-white disabled:bg-fill";
 const check = "w-5 h-5 m-0 accent-brand";
 
 export function SettingsForm({ settings: s, isAdmin, children }: { settings: SettingsRow; isAdmin: boolean; children: ReactNode }) {
@@ -141,7 +141,7 @@ export function SettingsForm({ settings: s, isAdmin, children }: { settings: Set
                   {i + 1}
                 </span>
                 <span className="text-sm grow">{c.label}</span>
-                <span className="text-[13px] font-semibold bg-page rounded-lg px-2.5 py-1.5">{c.when}</span>
+                <span className="text-[13px] font-semibold bg-fill rounded-lg px-2.5 py-1.5">{c.when}</span>
               </div>
             ))}
             <span className="text-xs text-muted">{t.cycleHint}</span>

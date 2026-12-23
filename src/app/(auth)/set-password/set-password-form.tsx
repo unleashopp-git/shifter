@@ -47,7 +47,7 @@ export function SetPasswordForm({ email }: { email: string }) {
           value={email}
           readOnly
           autoComplete="username"
-          className="h-12 border border-line rounded-xl px-3.5 text-base text-left bg-page text-muted"
+          className="h-12 border border-line rounded-xl px-3.5 text-base text-left bg-fill text-muted"
         />
       </div>
       <div className="flex flex-col gap-1.5">

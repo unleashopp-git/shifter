@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { BrandName } from "@/components/ui";
 import { firstName } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import { he } from "@/messages/he";
 
 const navLink = "px-3.5 py-2 rounded-lg text-sm no-underline";
 const on = `${navLink} bg-brand-soft !text-brand-dark font-bold`;
-const off = `${navLink} !text-muted hover:bg-page`;
+const off = `${navLink} !text-muted hover:bg-fill`;
 
 export type StaffSection = "board" | "coverage" | "users" | "settings";
 
@@ -19,7 +20,7 @@ export function StaffHeader({ profile, active, actions }: { profile: Profile; ac
   ];
   return (
     <header className="bg-white border-b border-line px-7 py-3.5 flex items-center gap-5 flex-wrap">
-      <span className="font-extrabold text-lg">{he.app.headerTitle}</span>
+      <BrandName className="text-lg" />
       <nav className="flex gap-1 grow flex-wrap">
         {items.map((i) => (
           <Link key={i.key} href={i.href} aria-current={active === i.key ? "page" : undefined} className={active === i.key ? on : off}>
@@ -31,7 +32,7 @@ export function StaffHeader({ profile, active, actions }: { profile: Profile; ac
       <Link
         href="/profile"
         aria-label={he.nav.myProfile}
-        className="w-9 h-9 rounded-full bg-ink !text-white font-bold flex items-center justify-center no-underline"
+        className="w-9 h-9 rounded-full bg-brand-soft !text-brand font-bold flex items-center justify-center no-underline"
       >
         {firstName(profile.full_name).charAt(0) || "?"}
       </Link>

@@ -11,7 +11,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="flex flex-col items-center gap-2.5">
         <CalendarLogo />
         <h1 className="m-0 text-2xl font-extrabold">{he.app.name}</h1>
-        <span className="text-sm text-muted">{he.app.team}</span>
+        <span className="text-sm text-muted">{he.app.tagline}</span>
       </div>
 
       <Suspense fallback={<div className="h-[340px]" />}>

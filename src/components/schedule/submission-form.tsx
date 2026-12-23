@@ -43,7 +43,7 @@ export function SubmissionForm(props: Props) {
             <span className="text-[13px] text-muted grow">{d.date}</span>
             <span
               dir="ltr"
-              className={`text-[13px] font-semibold ${d.mode === "off" ? "text-[#1F5FA8]" : d.mode === "constraint" ? "text-[#A1268F]" : "text-muted"}`}
+              className={`text-[13px] font-semibold ${d.mode === "off" ? "text-[#1F5FA8]" : d.mode === "constraint" ? "text-[#6B2FB3]" : "text-muted"}`}
             >
               {d.mode === "off" ? t.off : d.mode === "work" ? d.fixed : `${d.start}–${d.end}`}
             </span>
@@ -56,7 +56,7 @@ export function SubmissionForm(props: Props) {
             ))}
           </div>
           {d.mode === "constraint" ? (
-            <div className="flex flex-col gap-2 bg-[#FDF3FC] border border-[#F1C6EC] rounded-[10px] p-2.5">
+            <div className="flex flex-col gap-2 bg-[#F6F0FE] border border-[#D9C4F5] rounded-[10px] p-2.5">
               <div className="flex gap-2.5">
                 <label className="flex-1 flex flex-col gap-1 text-xs font-semibold">
                   {t.start}
