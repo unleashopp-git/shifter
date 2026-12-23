@@ -3,17 +3,15 @@
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { ActionNotice } from "@/components/ui";
-import type { ActionState, FridayMode, Profile, Role } from "@/lib/types";
+import type { ActionState, Profile, Role } from "@/lib/types";
 import { he } from "@/messages/he";
 import { resendInvite, saveUser, sendPasswordReset, setDisabled } from "../actions";
+import { RepTermsFields, type Hours } from "../rep-terms-fields";
 import { statusStyle } from "../users-table";
-
-type Hours = { start: string; end: string }[];
 
 const input =
   "h-11 border border-field rounded-[10px] px-3 text-[15px] bg-white outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const section = "bg-white border border-line rounded-[14px] p-[18px] flex flex-col";
-const timeInput = "h-10 border border-field rounded-lg px-2 text-[15px] bg-white";
 
 export function UserEditForm(props: {
   user: Profile;
@@ -28,20 +26,7 @@ export function UserEditForm(props: {
   const t = he.userEdit;
   const [state, action, pending] = useActionState(saveUser.bind(null, user.id), undefined);
 
-  const [hours, setHours] = useState<Hours>(props.hours);
-  const [same, setSame] = useState(props.hours.every((h) => h.start === props.hours[0].start && h.end === props.hours[0].end));
-  const [opener, setOpener] = useState(user.is_fixed_opener);
   const [role, setRole] = useState<Role>(user.role);
-  const [friday, setFriday] = useState<FridayMode>(user.friday_mode);
-
-  const setHour = (day: number, key: "start" | "end", value: string) =>
-    setHours((prev) => prev.map((h, i) => (same || i === day ? { ...h, [key]: value } : h)));
-
-  const toggleOpener = (on: boolean) => {
-    setOpener(on);
-    if (on) setHours((prev) => prev.map(() => ({ start: "07:00", end: "16:00" })));
-  };
-
   const showHours = role !== "admin";
 
   return (
@@ -106,88 +91,25 @@ export function UserEditForm(props: {
             </section>
 
             {showHours ? (
-              <>
-                <section className={`${section} gap-3`}>
-                  <div className="flex justify-between items-center gap-2.5 flex-wrap">
-                    <h2 className="m-0 text-[17px] font-extrabold">{t.hoursTitle}</h2>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} className="w-[18px] h-[18px] m-0 accent-brand" />
-                      {t.sameHours}
-                    </label>
-                  </div>
-                  <span className="text-[13px] text-muted">{t.hoursHint}</span>
-                  {he.days.map((day, i) => (
-                    <div key={day} className="flex items-center gap-3">
-                      <span className="w-[60px] text-sm font-bold">{day}</span>
-                      <input
-                        type="time"
-                        name={`start_${i}`}
-                        dir="ltr"
-                        required
-                        aria-label={t.startLabel(day)}
-                        value={hours[i].start}
-                        onChange={(e) => setHour(i, "start", e.target.value)}
-                        className={timeInput}
-                      />
-                      <span className="text-muted">{t.until}</span>
-                      <input
-                        type="time"
-                        name={`end_${i}`}
-                        dir="ltr"
-                        required
-                        aria-label={t.endLabel(day)}
-                        value={hours[i].end}
-                        onChange={(e) => setHour(i, "end", e.target.value)}
-                        className={timeInput}
-                      />
-                    </div>
-                  ))}
-                  <label className="flex items-center gap-2.5 text-sm min-h-10 border-t border-[#EEF0F3] pt-2.5">
-                    <input
-                      type="checkbox"
-                      name="is_fixed_opener"
-                      checked={opener}
-                      onChange={(e) => toggleOpener(e.target.checked)}
-                      className="w-[18px] h-[18px] m-0 accent-brand"
-                    />
-                    <span className="flex flex-col">
-                      <b className="font-semibold">{t.fixedOpener}</b>
-                      <span className="text-xs text-muted">{t.fixedOpenerHint}</span>
-                    </span>
-                  </label>
-                </section>
-
-                <section className={`${section} gap-2.5`}>
-                  <h2 className="m-0 text-[17px] font-extrabold">{t.friday}</h2>
-                  {(["none", "rotation", "fixed_opener"] as const).map((m) => (
-                    <label key={m} className="flex items-center gap-2.5 text-sm min-h-10">
-                      <input
-                        type="radio"
-                        name="friday_mode"
-                        value={m}
-                        checked={friday === m}
-                        onChange={() => setFriday(m)}
-                        className="w-[18px] h-[18px] m-0 accent-brand"
-                      />
-                      {he.fridayMode[m]}
-                    </label>
-                  ))}
-                  <span className="text-[13px] text-muted">
-                    {t.lastFriday} {props.lastFriday}
-                  </span>
-                </section>
-              </>
+              <RepTermsFields
+                hours={props.hours}
+                opener={user.is_fixed_opener}
+                friday={user.friday_mode}
+                sectionClass={section}
+                headingClass="m-0 text-[17px] font-extrabold"
+                lastFriday={props.lastFriday}
+              />
             ) : (
               <>
                 {/* Admins are not scheduled: keep the stored values. */}
-                <input type="hidden" name="friday_mode" value={friday} />
-                {hours.map((h, i) => (
+                <input type="hidden" name="friday_mode" value={user.friday_mode} />
+                {props.hours.map((h, i) => (
                   <span key={i} hidden>
                     <input type="hidden" name={`start_${i}`} value={h.start} />
                     <input type="hidden" name={`end_${i}`} value={h.end} />
                   </span>
                 ))}
-                {opener ? <input type="hidden" name="is_fixed_opener" value="on" /> : null}
+                {user.is_fixed_opener ? <input type="hidden" name="is_fixed_opener" value="on" /> : null}
               </>
             )}
           </div>

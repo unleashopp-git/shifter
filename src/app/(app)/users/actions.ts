@@ -14,6 +14,17 @@ const FRIDAY: FridayMode[] = ["none", "rotation", "fixed_opener"];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const confirmUrl = () => `${SITE_URL()}/auth/confirm?next=/set-password`;
 
+/** Weekday hours, fixed opener and Friday from the form, or null when the hours are invalid. */
+function readTerms(fd: FormData) {
+  const hours = [0, 1, 2, 3, 4].map((weekday) => ({
+    weekday,
+    start_time: String(fd.get(`start_${weekday}`) ?? ""),
+    end_time: String(fd.get(`end_${weekday}`) ?? ""),
+  }));
+  if (hours.some((h) => !TIME.test(h.start_time) || !TIME.test(h.end_time) || h.end_time <= h.start_time)) return null;
+  return { hours, isFixedOpener: fd.get("is_fixed_opener") === "on" };
+}
+
 async function loadTarget(id: string) {
   const actor = await requireStaff();
   const supabase = await createClient();
@@ -31,30 +42,47 @@ export async function inviteUser(_prev: ActionState, fd: FormData): Promise<Acti
   if (!fullName || !email || !ROLES.includes(role)) return { error: he.users.inviteMissing };
   if (role !== "rep" && actor.role !== "admin") return { error: he.users.onlyAdminRoles };
 
+  // Admins are not scheduled, so the form has no terms for them.
+  const fridayMode = String(fd.get("friday_mode") ?? "") as FridayMode;
+  const terms = role === "admin" ? null : readTerms(fd);
+  if (role !== "admin") {
+    if (!terms) return { error: he.userEdit.badHours };
+    if (!FRIDAY.includes(fridayMode)) return { error: he.errors.generic };
+  }
+
   const admin = createAdminClient();
   const data = { full_name: fullName, role };
-
   // With a password the account is active right away and no email is sent.
-  if (fd.get("method") === "password") {
-    const password = String(fd.get("password") ?? "");
-    if (!isValidPassword(password)) return { error: he.users.badPassword };
-    const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: data });
-    if (error) {
-      if (error.code === "email_exists") return { error: he.users.inviteExists };
-      if (error.code === "weak_password") return { error: he.users.badPassword };
-      return { error: he.errors.generic };
-    }
-    revalidatePath("/users");
-    return { ok: true, message: he.users.created(email) };
-  }
+  const withPassword = fd.get("method") === "password";
+  const password = String(fd.get("password") ?? "");
+  if (withPassword && !isValidPassword(password)) return { error: he.users.badPassword };
 
-  const { error } = await admin.auth.admin.inviteUserByEmail(email, { data, redirectTo: confirmUrl() });
+  const { data: created, error } = withPassword
+    ? await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: data })
+    : await admin.auth.admin.inviteUserByEmail(email, { data, redirectTo: confirmUrl() });
   if (error) {
-    if (error.code === "email_exists" || error.status === 422) return { error: he.users.inviteExists };
+    if (error.code === "email_exists") return { error: he.users.inviteExists };
+    if (error.code === "weak_password") return { error: he.users.badPassword };
+    if (!withPassword && error.status === 422) return { error: he.users.inviteExists };
     return { error: he.errors.generic };
   }
+
+  // The database trigger has already made the profile with default hours.
+  if (terms) {
+    const id = created.user.id;
+    const supabase = await createClient();
+    const [profile, hours] = await Promise.all([
+      supabase.from("profiles").update({ is_fixed_opener: terms.isFixedOpener, friday_mode: fridayMode }).eq("id", id),
+      supabase.from("rep_defaults").upsert(terms.hours.map((h) => ({ ...h, user_id: id }))),
+    ]);
+    if (profile.error || hours.error) {
+      revalidatePath("/users");
+      return { error: he.users.termsNotSaved };
+    }
+  }
+
   revalidatePath("/users");
-  return { ok: true, message: he.users.inviteSent(email) };
+  return { ok: true, message: withPassword ? he.users.created(email) : he.users.inviteSent(email) };
 }
 
 export async function saveUser(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -72,15 +100,8 @@ export async function saveUser(id: string, _prev: ActionState, fd: FormData): Pr
   if (!FRIDAY.includes(fridayMode) || !ROLES.includes(role)) return { error: he.errors.generic };
   if (role !== target.role && actor.role !== "admin") return { error: he.userEdit.roleAdminOnly };
 
-  const hours = [0, 1, 2, 3, 4].map((weekday) => ({
-    user_id: id,
-    weekday,
-    start_time: String(fd.get(`start_${weekday}`) ?? ""),
-    end_time: String(fd.get(`end_${weekday}`) ?? ""),
-  }));
-  if (hours.some((h) => !TIME.test(h.start_time) || !TIME.test(h.end_time) || h.end_time <= h.start_time)) {
-    return { error: he.userEdit.badHours };
-  }
+  const terms = readTerms(fd);
+  if (!terms) return { error: he.userEdit.badHours };
 
   // Auth email first: if it fails nothing else changes.
   if (email !== target.email) {
@@ -95,7 +116,7 @@ export async function saveUser(id: string, _prev: ActionState, fd: FormData): Pr
       full_name: fullName,
       phone,
       start_date: startDate,
-      is_fixed_opener: fd.get("is_fixed_opener") === "on",
+      is_fixed_opener: terms.isFixedOpener,
       friday_mode: fridayMode,
       role,
     })
@@ -104,7 +125,7 @@ export async function saveUser(id: string, _prev: ActionState, fd: FormData): Pr
 
   // Hours are kept for reps and managers (managers can be scheduled too).
   if (role !== "admin") {
-    const { error: hoursError } = await supabase.from("rep_defaults").upsert(hours);
+    const { error: hoursError } = await supabase.from("rep_defaults").upsert(terms.hours.map((h) => ({ ...h, user_id: id })));
     if (hoursError) return { error: he.errors.generic };
   }
 
